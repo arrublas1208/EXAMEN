@@ -128,15 +128,103 @@ join InvoiceLine il on il.
 
 
 
---  Calcula el precio promedio de venta por género .
---  Lista las cinco canciones más largas vendidas en el último año.
+-- Calcula el precio promedio de venta por género
+SELECT g.Name AS Genero, 
+       AVG(il.UnitPrice) AS Precio_Promedio
+FROM InvoiceLine il
+JOIN Track t ON il.TrackId = t.TrackId
+JOIN Genre g ON t.GenreId = g.GenreId
+GROUP BY g.Name;
 
-	
---  Muestra los clientes que compraron más canciones de Jazz .
---  Encuentra la cantidad total de minutos comprados por cada cliente en el último mes.
---  Muestra el número de ventas diarias de canciones en cada mes del último trimestre.
---  Calcula el total de ventas por cada vendedor en el último semestre.
---  Encuentra el cliente que ha realizado la compra más cara en el último año.
---  Lista los cinco álbumes con más canciones vendidas durante los últimos tres meses.
---  Obtén la cantidad de canciones vendidas por cada género en el último mes.
---  Lista los clientes que no han comprado nada en el último año .
+-- Lista las cinco canciones más largas vendidas en el último año
+SELECT t.Name AS Cancion, 
+       t.Milliseconds/60000 AS Duracion_Minutos
+FROM Invoice i
+JOIN InvoiceLine il ON i.InvoiceId = il.InvoiceId
+JOIN Track t ON il.TrackId = t.TrackId
+WHERE YEAR(i.InvoiceDate) = YEAR(CURDATE())
+ORDER BY t.Milliseconds DESC
+LIMIT 5;
+
+-- Muestra los clientes que compraron más canciones de Jazz
+SELECT c.FirstName, c.LastName, COUNT(il.TrackId) AS Canciones_Jazz
+FROM Customer c
+JOIN Invoice i ON c.CustomerId = i.CustomerId
+JOIN InvoiceLine il ON i.InvoiceId = il.InvoiceId
+JOIN Track t ON il.TrackId = t.TrackId
+JOIN Genre g ON t.GenreId = g.GenreId
+WHERE g.Name = 'Jazz'
+GROUP BY c.CustomerId
+ORDER BY Canciones_Jazz DESC;
+
+-- Encuentra la cantidad total de minutos comprados por cada cliente en el último mes
+SELECT c.FirstName, c.LastName, 
+       SUM(t.Milliseconds) / 60000 AS Minutos_Totales
+FROM Customer c
+JOIN Invoice i ON c.CustomerId = i.CustomerId
+JOIN InvoiceLine il ON i.InvoiceId = il.InvoiceId
+JOIN Track t ON il.TrackId = t.TrackId
+WHERE MONTH(i.InvoiceDate) = MONTH(CURDATE())
+  AND YEAR(i.InvoiceDate) = YEAR(CURDATE())
+GROUP BY c.CustomerId;
+
+-- Muestra el número de ventas diarias de canciones en cada mes del último trimestre
+SELECT YEAR(i.InvoiceDate) AS Año, 
+       MONTH(i.InvoiceDate) AS Mes, 
+       DAY(i.InvoiceDate) AS Dia, 
+       COUNT(il.InvoiceLineId) AS Ventas_Diarias
+FROM Invoice i
+JOIN InvoiceLine il ON i.InvoiceId = il.InvoiceId
+WHERE i.InvoiceDate >= DATE_SUB(CURDATE(), INTERVAL 3 MONTH)
+GROUP BY Año, Mes, Dia
+ORDER BY Año, Mes, Dia;
+
+-- Calcula el total de ventas por cada vendedor en el último semestre
+SELECT e.EmployeeId, e.FirstName, e.LastName, 
+       SUM(i.Total) AS Total_Ventas
+FROM Employee e
+JOIN Customer c ON e.EmployeeId = c.SupportRepId
+JOIN Invoice i ON c.CustomerId = i.CustomerId
+WHERE i.InvoiceDate >= DATE_SUB(CURDATE(), INTERVAL 6 MONTH)
+GROUP BY e.EmployeeId
+ORDER BY Total_Ventas DESC;
+
+-- Encuentra el cliente que ha realizado la compra más cara en el último año
+SELECT c.FirstName, c.LastName, i.Total, i.InvoiceDate
+FROM Customer c
+JOIN Invoice i ON c.CustomerId = i.CustomerId
+WHERE YEAR(i.InvoiceDate) = YEAR(CURDATE())
+ORDER BY i.Total DESC
+LIMIT 1;
+
+-- Lista los cinco álbumes con más canciones vendidas durante los últimos tres meses
+SELECT a.Title AS Album, ar.Name AS Artista, COUNT(il.TrackId) AS Canciones_Vendidas
+FROM Invoice i
+JOIN InvoiceLine il ON i.InvoiceId = il.InvoiceId
+JOIN Track t ON il.TrackId = t.TrackId
+JOIN Album a ON t.AlbumId = a.AlbumId
+JOIN Artist ar ON a.ArtistId = ar.ArtistId
+WHERE i.InvoiceDate >= DATE_SUB(CURDATE(), INTERVAL 3 MONTH)
+GROUP BY a.AlbumId
+ORDER BY Canciones_Vendidas DESC
+LIMIT 5;
+
+-- Obtén la cantidad de canciones vendidas por cada género en el último mes
+SELECT g.Name AS Genero, COUNT(il.TrackId) AS Canciones_Vendidas
+FROM Invoice i
+JOIN InvoiceLine il ON i.InvoiceId = il.InvoiceId
+JOIN Track t ON il.TrackId = t.TrackId
+JOIN Genre g ON t.GenreId = g.GenreId
+WHERE MONTH(i.InvoiceDate) = MONTH(CURDATE())
+  AND YEAR(i.InvoiceDate) = YEAR(CURDATE())
+GROUP BY g.GenreId
+ORDER BY Canciones_Vendidas DESC;
+
+-- Lista los clientes que no han comprado nada en el último año
+SELECT c.FirstName, c.LastName
+FROM Customer c
+WHERE c.CustomerId NOT IN (
+    SELECT DISTINCT i.CustomerId
+    FROM Invoice i
+    WHERE i.InvoiceDate >= DATE_SUB(CURDATE(), INTERVAL 1 YEAR)
+);

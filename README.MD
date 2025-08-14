@@ -19,6 +19,7 @@ Para ejecutar este proyecto, se requiere:
 - **Sistema Operativo:** Windows, Linux o macOS.
 - Permisos de administrador en MySQL para crear bases de datos, tablas, usuarios y roles.
 
+
 ## 📂 Estructura del Proyecto
 
 El proyecto está compuesto por los siguientes módulos:
